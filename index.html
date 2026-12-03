@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>作業標準書ジェネレーター</title>
+<title>作業手順書ジェネレーター</title>
 <style>
 :root{color-scheme:dark;--bg:#0d1017;--fg:#e6e9f0;--card:#161b26;--in:#0f131c;--bd:#272e3d;--ac:#6d7bff;--ok:#3ddc97;--wa:#f5b942;--er:#ff6b6b}
 header.top{text-align:center;padding:10px 0 18px}header.top h1{font-size:26px;margin:0;letter-spacing:.3px}header.top p{margin:4px 0 0;opacity:.6;font-size:13px}
@@ -23,7 +23,7 @@ td input{min-width:110px;padding:5px 7px}.st-Done{color:var(--ok)}.st-Failed{col
 .err{color:var(--er);font-weight:600}.warn{background:rgba(224,161,0,.15);border:1px solid var(--wa);padding:8px;border-radius:6px;margin:8px 0}
 dialog{max-width:640px;width:92%;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg)}dialog pre{white-space:pre-wrap;max-height:55vh;overflow:auto}
 </style></head><body><main>
-<header class="top"><h1>作業標準書 Generator</h1><p>Transcript → Word SOP · runs in your browser</p></header>
+<header class="top"><h1>作業手順書 Generator</h1><p>Transcript → Word SOP · runs in your browser</p></header>
 
 <section id="s1" class="card" hidden>
 <h1>API setup</h1>
@@ -68,7 +68,7 @@ const PROVIDERS = {
   gemini:{model:'gemini-2.5-flash',limit:250,link:'https://aistudio.google.com/apikey'},
   groq:{model:'openai/gpt-oss-120b',limit:1000,link:'https://console.groq.com/keys'}
 };
-const SYSTEM = `あなたは製造業の作業標準書を作成する担当者です。動画の字幕(話し言葉)から作業標準書の内容を作ります。
+const SYSTEM = `あなたは製造業の作業手順書を作成する担当者です。動画の字幕(話し言葉)から作業手順書の内容を作ります。
 出力はJSONオブジェクトのみ。マークダウンのコードフェンスや余計な文章は一切付けないこと。
 形式: {"koteimei":"","sagyomei":"","parts":[],"tools":[],"summary":"","cautions":[],"steps":[]}
 ルール:
@@ -85,7 +85,7 @@ const SYSTEM = `あなたは製造業の作業標準書を作成する担当者�
 const EN_RULE = `
 追加ルール: JSONに "en" キーを追加し、上記の全項目(koteimei, sagyomei, parts, tools, summary, cautions, steps)の英訳を同じ項目数・同じ順序で入れること。
 {"...日本語の項目...","en":{"koteimei":"","sagyomei":"","parts":[],"tools":[],"summary":"","cautions":[],"steps":[]}}
-英語は製造業の作業標準書にふさわしい簡潔で専門的な表現にする。部品番号・型番・工具名は原文のまま。日本語が【要記入】の箇所は [TO BE FILLED] と書く。`;
+英語は製造業の作業手順書にふさわしい簡潔で専門的な表現にする。部品番号・型番・工具名は原文のまま。日本語が【要記入】の箇所は [TO BE FILLED] と書く。`;
 
 // ===== State =====
 const $ = id => document.getElementById(id), LS='sop_cfg', LU='sop_usage';
@@ -240,7 +240,7 @@ function buildDocx(i){
   const bd={style:D.BorderStyle.SINGLE,size:4,color:'000000'}, borders={top:bd,bottom:bd,left:bd,right:bd};
   const cell=(t,w,o={})=>new D.TableCell({width:{size:w,type:D.WidthType.DXA},columnSpan:o.span,borders,verticalAlign:D.VerticalAlign.CENTER,children:[new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[run(t,o)]})]});
   const W=[1400,3700,2400,2406], row=c=>new D.TableRow({children:c}), W34=W[2]+W[3];
-  const JA={ref:'bulJa',tbd:'【要記入】',title:'作業標準書',name:'作業名',doc:'文書番号',model:'機種名',no:'機種番号',date:'作成日',author:'作成者',proc:'工程名',h:['【 使用部品及び組立品 】','【 使用工具/装置 】','【 作業内容 】','【 作業注意点 】','【 作業手順 】']};
+  const JA={ref:'bulJa',tbd:'【要記入】',title:'作業手順書',name:'作業名',doc:'文書番号',model:'機種名',no:'機種番号',date:'作成日',author:'作成者',proc:'工程名',h:['【 使用部品及び組立品 】','【 使用工具/装置 】','【 作業内容 】','【 作業注意点 】','【 作業手順 】']};
   const EN={ref:'bulEn',tbd:'[TO BE FILLED]',title:'Work Standard',name:'Work Name',doc:'Document No.',model:'Model Name',no:'Model No.',date:'Created',author:'Author',proc:'Process Name',h:['[ Parts and Assemblies Used ]','[ Tools / Equipment Used ]','[ Work Description ]','[ Cautions ]','[ Work Procedure ]']};
   const page=(L,x)=>{
     const v=y=>(y&&String(y).trim())||L.tbd;
@@ -280,7 +280,7 @@ async function processItem(i){
     if(!force&&remaining()<=0) throw {daily:true};
     try{
       bump();
-      const r=await callLLM(cfg.provider,cfg.key,cfg.model,SYSTEM+($('en').checked?EN_RULE:''),`以下は動画字幕の書き起こしです。作業標準書のJSONを作成してください。\n\n${i.text}`);
+      const r=await callLLM(cfg.provider,cfg.key,cfg.model,SYSTEM+($('en').checked?EN_RULE:''),`以下は動画字幕の書き起こしです。作業手順書のJSONを作成してください。\n\n${i.text}`);
       readHeaders(r.headers); renderUsage();
       i.data=parseJson(r.text); if($('en').checked&&!(i.data.en&&typeof i.data.en==='object')) throw new Error('English translation missing in the response. Use Retry.'); i.blob=await buildDocx(i); return;
     }catch(e){
