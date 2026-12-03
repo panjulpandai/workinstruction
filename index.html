@@ -49,7 +49,7 @@ dialog{max-width:640px;width:92%;border:1px solid var(--bd);border-radius:10px;b
 <div><label>作成日</label><input id="h3" type="date"></div><div><label>作成者</label><input id="h4" type="text"></div><div><label>文書番号 (optional)</label><input id="h5" type="text"></div></div>
 <div class="note">Empty fields are written as 【要記入】.</div></div>
 
-<div class="card"><label style="font-weight:400;margin:0 0 10px"><input type="checkbox" id="en" checked> Add English translation on page 2 (same file, same request)</label><div class="row"><button id="go" class="p">Generate all</button><button id="cx" disabled>Cancel</button><button id="rf">Retry failed</button><button id="zip">Download all (ZIP)</button></div>
+<div class="card"><label style="font-weight:400;margin:0 0 10px"><input type="checkbox" id="en" checked> Add English translation on page 2 (same file, same request)</label><div class="row"><button id="go" class="p">Generate all</button><button id="cx" disabled>Cancel</button><button id="rf">Retry failed</button><button id="rs">Start over</button><button id="zip">Download all (ZIP)</button></div>
 <div id="pt" style="margin-top:8px">Completed 0 / 0</div><div class="bar"><i id="pb"></i></div><div id="bm" class="warn" hidden></div>
 <div class="note">Groq free models have a tokens-per-minute limit, so long transcripts may wait between files.</div>
 <div class="tw"><table><thead><tr><th>File name</th><th>機種名</th><th>機種番号</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div></div>
@@ -273,7 +273,7 @@ function progress(){
   const w=items.filter(i=>i.status==='Waiting').length, dn=items.filter(i=>i.status==='Done').length;
   const tot=running?runTotal:items.length, c=running?runDone:dn;
   $('pt').textContent=`Completed ${c} / ${tot}`; $('pb').style.width=(tot?100*c/tot:0)+'%';
-  $('go').disabled=running||!w&&!items.some(i=>i.status==='Skipped'); $('cx').disabled=!running; $('rf').disabled=running;
+  $('go').disabled=running||!w&&!items.some(i=>i.status==='Skipped'); $('cx').disabled=!running; $('rf').disabled=running; $('rs').disabled=running;
 }
 async function processItem(i){
   for(let a=0;a<=MAX_RETRIES;a++){
@@ -324,6 +324,11 @@ async function runBatch(list){
 }
 $('go').onclick=()=>runBatch(items.filter(i=>i.status==='Waiting'||i.status==='Skipped'));
 $('rf').onclick=()=>runBatch(items.filter(i=>i.status==='Failed'));
+$('rs').onclick=async()=>{
+  if(running) return;
+  if(items.length&&await ask('<p>Clear the file list and all generated documents? Your API settings, header fields and usage counter stay as they are.</p>',[['Start over','y',true],['Cancel','n']])!=='y') return;
+  items=[]; nid=1; runTotal=runDone=0; $('bm').hidden=true; renderTable();
+};
 $('cx').onclick=()=>{ cancel=true; $('cx').disabled=true; };
 $('zip').onclick=async()=>{
   const done=items.filter(i=>i.status==='Done'); if(!done.length){ alert('No finished documents yet.'); return; }
