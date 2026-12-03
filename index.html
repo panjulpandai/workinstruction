@@ -329,7 +329,7 @@ $('zip').onclick=async()=>{
   const done=items.filter(i=>i.status==='Done'); if(!done.length){ alert('No finished documents yet.'); return; }
   const z=new JSZip(), seen={};
   done.forEach(i=>{ let n=i.base, c=seen[n]=(seen[n]||0)+1; z.file((c>1?`${n}_${c}`:n)+'.docx',i.blob); });
-  save(await z.generateAsync({type:'blob'}),'sagyo_hyojunsho.zip');
+  save(await z.generateAsync({type:'blob'}),'sagyo_tejunsho.zip');
 };
 
 // ===== Init =====
