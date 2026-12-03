@@ -49,9 +49,9 @@ dialog{max-width:640px;width:92%;border:1px solid var(--bd);border-radius:10px;b
 <label class="drop" id="drop">Drop .srt / .txt files here or click to choose (max <span id="mx"></span>)<input id="files" type="file" multiple accept=".srt,.txt" hidden></label>
 <div class="grid"><div><label>機種名</label><input id="h1" type="text"></div><div><label>機種番号</label><input id="h2" type="text"></div>
 <div><label>作成日</label><input id="h3" type="date"></div><div><label>作成者</label><input id="h4" type="text"></div><div><label>文書番号 (optional)</label><input id="h5" type="text"></div></div>
-<div class="note">Empty fields are written as 【要記入】.</div></div>
+<div class="row" style="margin-top:6px"><button id="ch" type="button">Clear fields</button><span class="note">Empty fields are written as 【要記入】.</span></div></div>
 
-<div class="card"><div class="row"><button id="go" class="p">Generate all</button><label class="tgl" title="Adds an English translation on page 2 of the same file (same request)"><input type="checkbox" id="en" checked><span>English page 2</span></label><button id="cx" disabled>Cancel</button><button id="rf">Retry failed</button><button id="rs">Start over</button><label class="tgl sm" title="When on, Start over also clears the header fields"><input type="checkbox" id="clrh"><span>Also clear header fields</span></label><button id="zip">Download all (ZIP)</button></div>
+<div class="card"><div class="row"><button id="go" class="p">Generate all</button><label class="tgl" title="Adds an English translation on page 2 of the same file (same request)"><input type="checkbox" id="en" checked><span>English page 2</span></label><button id="cx" disabled>Cancel</button><button id="rf">Retry failed</button><button id="rs">Start over</button><button id="zip">Download all (ZIP)</button></div>
 <div id="pt" style="margin-top:8px">Completed 0 / 0</div><div class="bar"><i id="pb"></i></div><div id="bm" class="warn" hidden></div>
 <div class="note">Groq free models have a tokens-per-minute limit, so long transcripts may wait between files.</div>
 <div class="tw"><table><thead><tr><th>File name</th><th>機種名</th><th>機種番号</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div></div>
@@ -326,10 +326,11 @@ async function runBatch(list){
 }
 $('go').onclick=()=>runBatch(items.filter(i=>i.status==='Waiting'||i.status==='Skipped'));
 $('rf').onclick=()=>runBatch(items.filter(i=>i.status==='Failed'));
+$('ch').onclick=()=>{ ['h1','h2','h4','h5'].forEach(k=>$(k).value=''); $('h3').value=TODAY; $('h1').dispatchEvent(new Event('input')); $('h2').dispatchEvent(new Event('input')); };
 $('rs').onclick=async()=>{
   if(running) return;
-  if(items.length&&await ask(`<p>Clear the file list and all generated documents? Your API settings and usage counter stay as they are.${$('clrh').checked?' The header fields will be cleared too (作成日 goes back to today).':' The header fields stay as they are.'}</p>`,[['Start over','y',true],['Cancel','n']])!=='y') return;
-  items=[]; nid=1; runTotal=runDone=0; if($('clrh').checked){ ['h1','h2','h4','h5'].forEach(k=>$(k).value=''); $('h3').value=TODAY; } $('bm').hidden=true; renderTable();
+  if(items.length&&await ask('<p>Clear the file list and all generated documents? Your API settings, header fields and usage counter stay as they are.</p>',[['Start over','y',true],['Cancel','n']])!=='y') return;
+  items=[]; nid=1; runTotal=runDone=0; $('bm').hidden=true; renderTable();
 };
 $('cx').onclick=()=>{ cancel=true; $('cx').disabled=true; };
 $('zip').onclick=async()=>{
