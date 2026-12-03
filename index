@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作業標準書ジェネレーター</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1017;--fg:#e6e9f0;--card:#161b26;--in:#0f131c;--bd:#272e3d;--ac:#6d7bff;--ok:#3ddc97;--wa:#f5b942;--er:#ff6b6b}
+header.top{text-align:center;padding:10px 0 18px}header.top h1{font-size:26px;margin:0;letter-spacing:.3px}header.top p{margin:4px 0 0;opacity:.6;font-size:13px}
+input,select{background:var(--in)!important}button{background:#1d2433;border-radius:8px}button:hover:not(:disabled){border-color:var(--ac)}
+button.p{box-shadow:0 0 14px rgba(109,123,255,.35)}.card{box-shadow:0 4px 20px rgba(0,0,0,.35)}a{color:#8f9bff}
+.drop{background:var(--in)}.drop:hover{border-color:var(--ac)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:14px}
+h1{font-size:20px;margin:0 0 12px}label{display:block;font-weight:600;margin:10px 0 4px}
+input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg);max-width:100%}
+input[type=text],input[type=password],input[type=number],input[type=date],select{width:100%}
+button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac)}button:disabled{opacity:.5;cursor:not-allowed}
+.note{font-size:12.5px;opacity:.75;margin:4px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.bar{height:14px;background:var(--bd);border-radius:7px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.drop{border:2px dashed var(--bd);border-radius:10px;padding:22px;text-align:center;cursor:pointer}.drop.over{border-color:var(--ac);background:rgba(37,87,214,.08)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:680px}th,td{border-bottom:1px solid var(--bd);padding:6px;text-align:left;vertical-align:middle}
+td input{min-width:110px;padding:5px 7px}.st-Done{color:var(--ok)}.st-Failed{color:var(--er)}.st-Generating{color:var(--ac)}.st-Skipped{color:var(--wa)}
+.err{color:var(--er);font-weight:600}.warn{background:rgba(224,161,0,.15);border:1px solid var(--wa);padding:8px;border-radius:6px;margin:8px 0}
+dialog{max-width:640px;width:92%;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg)}dialog pre{white-space:pre-wrap;max-height:55vh;overflow:auto}
+</style></head><body><main>
+<header class="top"><h1>作業標準書 Generator</h1><p>Transcript → Word SOP · runs in your browser</p></header>
+
+<section id="s1" class="card" hidden>
+<h1>API setup</h1>
+<label>Provider</label><select id="prov"><option value="gemini">Google Gemini (free tier)</option><option value="groq">Groq (free tier)</option></select>
+<label>API key</label><div class="row"><input id="key" type="password" autocomplete="off" style="flex:1"><button id="tg" type="button">Show</button></div>
+<div class="note">Get a key: <a id="klink" target="_blank" rel="noopener"></a></div>
+<label>Model name</label><input id="model" type="text">
+<div class="note">If you get a model-not-found error, check the provider's current model list.</div>
+<label>Daily request limit</label><input id="lim" type="number" min="1">
+<div class="note">Free limits change. Check your provider's page and correct this number.</div>
+<p><button id="save" class="p">Test &amp; Save</button></p><div id="s1msg" class="err"></div>
+<div class="note">The key is stored only in this browser. Use on a personal device only. Never commit your key to GitHub.</div>
+</section>
+
+<section id="s2" hidden>
+<div class="card"><div class="row" style="justify-content:space-between"><b>API usage today</b><span class="row"><button id="chg">Change API key</button><button id="clr">Clear saved key</button></span></div>
+<div class="bar" style="margin:8px 0"><i id="ub"></i></div><div id="ut"></div><div id="ux" class="note"></div>
+<div class="row"><button id="rst">Reset counter</button><label style="margin:0;font-weight:400">Limit <input id="lim2" type="number" min="1" style="width:90px"></label></div></div>
+
+<div class="card"><h1>Input</h1>
+<label class="drop" id="drop">Drop .srt / .txt files here or click to choose (max <span id="mx"></span>)<input id="files" type="file" multiple accept=".srt,.txt" hidden></label>
+<div class="grid"><div><label>機種名</label><input id="h1" type="text"></div><div><label>機種番号</label><input id="h2" type="text"></div>
+<div><label>作成日</label><input id="h3" type="date"></div><div><label>作成者</label><input id="h4" type="text"></div><div><label>文書番号 (optional)</label><input id="h5" type="text"></div></div>
+<div class="note">Empty fields are written as 【要記入】.</div></div>
+
+<div class="card"><div class="row"><button id="go" class="p">Generate all</button><button id="cx" disabled>Cancel</button><button id="rf">Retry failed</button><button id="zip">Download all (ZIP)</button></div>
+<div id="pt" style="margin-top:8px">Completed 0 / 0</div><div class="bar"><i id="pb"></i></div><div id="bm" class="warn" hidden></div>
+<div class="note">Groq free models have a tokens-per-minute limit, so long transcripts may wait between files.</div>
+<div class="tw"><table><thead><tr><th>File name</th><th>機種名</th><th>機種番号</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+</section></main>
+<dialog id="dlg"></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script>
+// ===== Constants (edit freely) =====
+const DELAY_MS = 2000;        // minimum wait between requests (ms)
+const MAX_FILES = 30;         // max files per batch
+const MAX_RETRIES = 3;        // retries after HTTP 429
+const DEFAULT_RETRY_S = 20;   // wait if no retry-after header (seconds)
+const PROVIDERS = {
+  gemini:{model:'gemini-2.5-flash',limit:250,link:'https://aistudio.google.com/apikey'},
+  groq:{model:'openai/gpt-oss-120b',limit:1000,link:'https://console.groq.com/keys'}
+};
+const SYSTEM = `あなたは製造業の作業標準書を作成する担当者です。動画の字幕(話し言葉)から作業標準書の内容を作ります。
+出力はJSONオブジェクトのみ。マークダウンのコードフェンスや余計な文章は一切付けないこと。
+形式: {"koteimei":"","sagyomei":"","parts":[],"tools":[],"summary":"","cautions":[],"steps":[]}
+ルール:
+- koteimei: 動作名詞で終わる名詞句(〜の取付/〜の組付け/〜の締付け/〜の調整/〜の検査)。20文字以内。句読点・文章は不可。
+- sagyomei: 組立手順書/検査手順書/調整手順書など。
+- summary: 作業内容を一文で。
+- 日本語のビジネス・製造業の文体。体言止めまたはだ・である調。口語は不可。
+- 話し言葉を明確な動作手順に変換。フィラー、繰り返し、雑談は削除。1手順につき1動作。
+- 部品番号・型番・工具名は字幕のまま正確に保持。
+- 注意事項(ズレ防止、順番、向き、締付けなど)はcautionsへ移す。
+- 数量や部品番号が不明な場合は【要記入】と書く。値を創作しない。
+- stepsに番号は付けない。`;
+
+// ===== State =====
+const $ = id => document.getElementById(id), LS='sop_cfg', LU='sop_usage';
+let cfg = JSON.parse(localStorage.getItem(LS) || 'null');
+let items = [], nid = 1, running = false, cancel = false, force = false, real = null;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pacific = () => new Date().toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+
+// ===== LLM =====
+async function callLLM(p, key, model, system, user){
+  let res;
+  try{
+    if(p==='gemini') res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':key,'content-type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}],generationConfig:{responseMimeType:'application/json'}})});
+    else res = await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({model,messages:[{role:'system',content:system},{role:'user',content:user}],response_format:{type:'json_object'},temperature:0.2})});
+  }catch(e){ const er=new Error('Network error. Check your connection.'); er.net=true; throw er; }
+  const headers = res.headers;
+  const body = await res.json().catch(()=>({}));
+  if(!res.ok){
+    const m = (body.error && body.error.message) || '';
+    const er = new Error(res.status===404||/not found|decommission/i.test(m)?'Model not found. Check the provider\'s current model list.'
+      : res.status===401||res.status===403||/api key/i.test(m)?'Invalid API key.'
+      : res.status===429?'Rate limit reached.':`HTTP ${res.status}: ${m.slice(0,150)}`);
+    er.status=res.status; er.headers=headers; const ra=parseFloat(headers.get('retry-after')); er.retryAfter=isNaN(ra)?0:Math.ceil(ra); throw er;
+  }
+  const text = p==='gemini' ? body.candidates?.[0]?.content?.parts?.[0]?.text : body.choices?.[0]?.message?.content;
+  if(!text) throw Object.assign(new Error('Empty response from the model.'),{headers});
+  return {text, headers};
+}
+function parseJson(t){
+  t = t.replace(/```json|```/gi,'').trim();
+  try{ return JSON.parse(t); }catch(e){
+    try{ return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}')+1)); }
+    catch(e2){ throw new Error('The model returned invalid JSON. Use Retry.'); }
+  }
+}
+
+// ===== Usage =====
+function usage(){ let u=JSON.parse(localStorage.getItem(LU)||'{}'); if(u.date!==pacific()) u={date:pacific(),count:0}; return u; }
+function bump(){ const u=usage(); u.count++; localStorage.setItem(LU,JSON.stringify(u)); }
+function readHeaders(h){
+  if(!h || cfg.provider!=='groq') return;
+  const g=n=>h.get(n);
+  if(g('x-ratelimit-remaining-requests')==null){ real=null; return; }
+  real={remReq:+g('x-ratelimit-remaining-requests'),limReq:+g('x-ratelimit-limit-requests'),remTok:g('x-ratelimit-remaining-tokens'),limTok:g('x-ratelimit-limit-tokens'),reset:g('x-ratelimit-reset-requests')};
+}
+function nums(){
+  if(real) return {limit:real.limReq, used:real.limReq-real.remReq, est:false};
+  return {limit:cfg.limit, used:usage().count, est:true};
+}
+const remaining = () => { const n=nums(); return Math.max(0,n.limit-n.used); };
+function renderUsage(){
+  const n=nums(), rem=remaining(), pct=n.limit?rem/n.limit:0;
+  $('ub').style.width=(100-Math.min(100,100*n.used/n.limit))+'%';
+  $('ub').style.background=pct<.1?'var(--er)':pct<.25?'var(--wa)':'var(--ok)';
+  $('ut').textContent=`${n.used} / ${n.limit} requests used — about ${rem} documents left${n.est?' (estimated)':''}`;
+  let x='';
+  if(real) x=`Tokens/min left: ${real.remTok}/${real.limTok}. Daily reset in: ${real.reset||'?'}`;
+  else if(cfg.provider==='gemini') x='Counted by this browser only. Other devices or apps using the same project are not included. Resets at midnight US Pacific time.';
+  else x='Rate-limit headers not readable in this browser; using the local counter.';
+  $('ux').textContent=x; $('lim2').value=cfg.limit;
+}
+
+// ===== Screens =====
+function show(n){ $('s1').hidden=n!==1; $('s2').hidden=n!==2; if(n===2){renderUsage();renderTable();} }
+function fillProv(keep){
+  const p=PROVIDERS[$('prov').value]; $('klink').href=$('klink').textContent=p.link;
+  if(!keep){ $('model').value=p.model; $('lim').value=p.limit; }
+}
+$('prov').onchange=()=>fillProv(false);
+$('tg').onclick=()=>{ const k=$('key'); k.type=k.type==='password'?'text':'password'; $('tg').textContent=k.type==='password'?'Show':'Hide'; };
+$('save').onclick=async()=>{
+  const c={provider:$('prov').value,key:$('key').value.trim(),model:$('model').value.trim(),limit:Math.max(1,+$('lim').value||PROVIDERS[$('prov').value].limit)};
+  if(!c.key||!c.model){ $('s1msg').textContent='Enter an API key and a model name.'; return; }
+  $('save').disabled=true; $('s1msg').textContent='Testing…'; $('s1msg').style.color='inherit';
+  try{
+    const r=await callLLM(c.provider,c.key,c.model,'Return only JSON.','Return {"ok":true}');
+    cfg=c; localStorage.setItem(LS,JSON.stringify(c)); bump(); readHeaders(r.headers); $('s1msg').textContent=''; show(2);
+  }catch(e){ $('s1msg').style.color=''; $('s1msg').textContent=e.message; }
+  $('save').disabled=false;
+};
+$('chg').onclick=()=>{ $('prov').value=cfg.provider; fillProv(true); $('key').value=cfg.key; $('model').value=cfg.model; $('lim').value=cfg.limit; show(1); };
+$('clr').onclick=()=>{ localStorage.removeItem(LS); cfg=null; real=null; $('key').value=''; $('prov').value='gemini'; fillProv(false); show(1); };
+$('rst').onclick=()=>{ localStorage.setItem(LU,JSON.stringify({date:pacific(),count:0})); renderUsage(); };
+$('lim2').onchange=()=>{ cfg.limit=Math.max(1,+$('lim2').value||cfg.limit); localStorage.setItem(LS,JSON.stringify(cfg)); renderUsage(); };
+
+// ===== Dialog =====
+function ask(html, btns){
+  return new Promise(res=>{
+    const d=$('dlg'); d.innerHTML=html+'<div class="row" style="margin-top:12px"></div>';
+    btns.forEach(b=>{ const e=document.createElement('button'); e.textContent=b[0]; if(b[2])e.className='p'; e.onclick=()=>{d.close();res(b[1]);}; d.lastChild.appendChild(e); });
+    d.onclose=()=>res(null); d.showModal();
+  });
+}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+// ===== Files / queue =====
+$('mx').textContent=MAX_FILES;
+const today=new Date(); $('h3').value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+function srtClean(name,t){
+  if(!/\.srt$/i.test(name)) return t;
+  return t.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(l=>l&&!/^\d+$/.test(l)&&!/-->/.test(l)).map(l=>l.replace(/<[^>]+>/g,'')).join(' ');
+}
+async function addFiles(fl){
+  for(const f of fl){
+    if(!/\.(srt|txt)$/i.test(f.name)) continue;
+    if(items.length>=MAX_FILES){ alert(`Max ${MAX_FILES} files per batch.`); break; }
+    const t=srtClean(f.name,await f.text());
+    items.push({id:nid++,name:f.name,base:f.name.replace(/\.[^.]+$/,''),text:t,k1:$('h1').value,k2:$('h2').value,e1:false,e2:false,status:'Waiting',msg:'',blob:null,data:null});
+  }
+  renderTable();
+}
+$('files').onchange=e=>{ addFiles([...e.target.files]); e.target.value=''; };
+const dz=$('drop');
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');}; dz.ondragleave=()=>dz.classList.remove('over');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');addFiles([...e.dataTransfer.files]);};
+$('h1').oninput=()=>{items.forEach(i=>{if(!i.e1)i.k1=$('h1').value;});renderTable();};
+$('h2').oninput=()=>{items.forEach(i=>{if(!i.e2)i.k2=$('h2').value;});renderTable();};
+function renderTable(){
+  $('tb').innerHTML=items.map(i=>`<tr><td>${esc(i.name)}</td><td><input type="text" data-f="k1" data-id="${i.id}" value="${esc(i.k1)}"></td><td><input type="text" data-f="k2" data-id="${i.id}" value="${esc(i.k2)}"></td><td id="st${i.id}"></td><td id="ac${i.id}"></td></tr>`).join('');
+  items.forEach(paint); progress();
+}
+function paint(i){
+  const s=$('st'+i.id), a=$('ac'+i.id); if(!s) return;
+  s.className='st-'+i.status; s.textContent=i.status+(i.msg?': '+i.msg:'');
+  a.innerHTML=(i.status==='Done'?`<button data-a="pv" data-id="${i.id}">Preview</button> <button data-a="dl" data-id="${i.id}">Download .docx</button> `:'')+(i.status==='Failed'?`<button data-a="rt" data-id="${i.id}">Retry</button> `:'')+`<button data-a="rm" data-id="${i.id}" ${running?'disabled':''}>✕</button>`;
+}
+function setSt(i,s,m=''){ i.status=s; i.msg=m; paint(i); }
+$('tb').oninput=e=>{ const t=e.target, i=items.find(x=>x.id==t.dataset.id); if(!i)return; i[t.dataset.f]=t.value; i[t.dataset.f==='k1'?'e1':'e2']=true; };
+$('tb').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return; const i=items.find(x=>x.id==b.dataset.id), a=b.dataset.a;
+  if(a==='rm'){ items=items.filter(x=>x!==i); renderTable(); }
+  else if(a==='dl') save(i.blob,i.base+'.docx');
+  else if(a==='pv') ask('<pre>'+esc(previewText(i.data))+'</pre>',[['Close',1,true]]);
+  else if(a==='rt') runBatch([i]);
+};
+function save(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+const A=x=>Array.isArray(x)?x.map(String).filter(s=>s.trim()):(x?[String(x)]:[]);
+function previewText(d){
+  const l=a=>(A(a).length?A(a):['【要記入】']).map(s=>'・'+s).join('\n');
+  return `作業名: ${d.sagyomei}\n工程名: ${d.koteimei}\n\n【 使用部品及び組立品 】\n${l(d.parts)}\n\n【 使用工具/装置 】\n${l(d.tools)}\n\n【 作業内容 】\n・${d.summary||'【要記入】'}\n\n【 作業注意点 】\n${l(d.cautions)}\n\n【 作業手順 】\n${(A(d.steps).length?A(d.steps):['【要記入】']).map((s,n)=>circ(n)+' '+s).join('\n')}`;
+}
+const circ=n=>n<20?String.fromCharCode(0x2460+n):`(${n+1})`;
+
+// ===== DOCX =====
+function buildDocx(i){
+  const D=docx, d=i.data, TBD='【要記入】', F={ascii:'MS Mincho',eastAsia:'MS Mincho',hAnsi:'MS Mincho'};
+  const v=x=>(x&&String(x).trim())||TBD;
+  const dv=$('h3').value, date=dv?dv.split('-').map((n,k)=>k?+n:n).join('/'):'';
+  const run=(t,o={})=>new D.TextRun({text:t,font:F,size:o.size||20,bold:o.bold});
+  const bd={style:D.BorderStyle.SINGLE,size:4,color:'000000'}, borders={top:bd,bottom:bd,left:bd,right:bd};
+  const cell=(t,w,o={})=>new D.TableCell({width:{size:w,type:D.WidthType.DXA},columnSpan:o.span,borders,verticalAlign:D.VerticalAlign.CENTER,children:[new D.Paragraph({alignment:D.AlignmentType.CENTER,children:[run(t,o)]})]});
+  const W=[1400,3700,2400,2406], row=c=>new D.TableRow({children:c}), W34=W[2]+W[3];
+  const tbl=new D.Table({width:{size:9906,type:D.WidthType.DXA},columnWidths:W,rows:[
+    row([cell('作業標準書',9906,{span:4,bold:true,size:28})]),
+    row([cell('作業名',W[0]),cell(v(d.sagyomei),W[1]),cell('文書番号',W34,{span:2})]),
+    row([cell('機種名',W[0]),cell(v(i.k1),W[1]),cell(v($('h5').value),W34,{span:2})]),
+    row([cell('機種番号',W[0]),cell(v(i.k2),W[1]),cell('作成日',W[2]),cell('作成者',W[3])]),
+    row([cell('工程名',W[0]),cell(v(d.koteimei),W[1]),cell(v(date),W[2]),cell(v($('h4').value),W[3])])]});
+  const head=t=>new D.Paragraph({spacing:{before:240,after:80},children:[run(t,{bold:true})]});
+  const bul=t=>new D.Paragraph({numbering:{reference:'bul',level:0},children:[run(t)]});
+  const list=a=>(A(a).length?A(a):[TBD]).map(bul);
+  const steps=(A(d.steps).length?A(d.steps):[TBD]).map((s,n)=>new D.Paragraph({indent:{left:420,hanging:420},children:[run(circ(n)+'\u3000'+s)]}));
+  const doc=new D.Document({
+    styles:{default:{document:{run:{font:F,size:20}}}},
+    numbering:{config:[{reference:'bul',levels:[{level:0,format:D.LevelFormat.BULLET,text:'・',alignment:D.AlignmentType.LEFT,style:{paragraph:{indent:{left:420,hanging:420}},run:{font:F}}}]}]},
+    sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1000,bottom:1000,left:1000,right:1000}}},children:[
+      tbl,head('【 使用部品及び組立品 】'),...list(d.parts),head('【 使用工具/装置 】'),...list(d.tools),
+      head('【 作業内容 】'),bul(v(d.summary)),head('【 作業注意点 】'),...list(d.cautions),head('【 作業手順 】'),...steps]}]});
+  return D.Packer.toBlob(doc);
+}
+
+// ===== Batch =====
+let runTotal=0, runDone=0;
+function progress(){
+  const w=items.filter(i=>i.status==='Waiting').length, dn=items.filter(i=>i.status==='Done').length;
+  const tot=running?runTotal:items.length, c=running?runDone:dn;
+  $('pt').textContent=`Completed ${c} / ${tot}`; $('pb').style.width=(tot?100*c/tot:0)+'%';
+  $('go').disabled=running||!w&&!items.some(i=>i.status==='Skipped'); $('cx').disabled=!running; $('rf').disabled=running;
+}
+async function processItem(i){
+  for(let a=0;a<=MAX_RETRIES;a++){
+    if(!force&&remaining()<=0) throw {daily:true};
+    try{
+      bump();
+      const r=await callLLM(cfg.provider,cfg.key,cfg.model,SYSTEM,`以下は動画字幕の書き起こしです。作業標準書のJSONを作成してください。\n\n${i.text}`);
+      readHeaders(r.headers); renderUsage();
+      i.data=parseJson(r.text); i.blob=await buildDocx(i); return;
+    }catch(e){
+      if(e.headers){ readHeaders(e.headers); renderUsage(); }
+      if(e.status===429){
+        if(real&&real.remReq===0) throw {daily:true};
+        if(a===MAX_RETRIES) throw new Error('Rate limit: retries exhausted.');
+        for(let s=e.retryAfter||DEFAULT_RETRY_S;s>0&&!cancel;s--){ setSt(i,'Generating',`Waiting ${s}s because of rate limit`); await sleep(1000); }
+        continue;
+      }
+      throw e;
+    }
+  }
+}
+async function runBatch(list){
+  if(running||!list.length) return;
+  force=false; $('bm').hidden=true;
+  if(list.length>remaining()){
+    const n=remaining();
+    const c=await ask(`<p>Waiting files: ${list.length}. Estimated remaining requests: ${n}.</p>`,[[`Generate only the first ${n}`,'first',true],['Generate all anyway','all'],['Cancel','no']]);
+    if(c==='first'){ if(!n) return; list=list.slice(0,n); } else if(c==='all') force=true; else return;
+  }
+  running=true; cancel=false; runTotal=list.length; runDone=0; progress(); items.forEach(paint);
+  for(let k=0;k<list.length;k++){
+    const i=list[k]; if(cancel) break;
+    setSt(i,'Generating');
+    try{ await processItem(i); setSt(i,'Done'); }
+    catch(e){
+      if(e.daily){
+        list.slice(k).forEach(x=>setSt(x,'Skipped','Daily limit reached'));
+        $('bm').hidden=false; $('bm').textContent='Daily limit reached. Remaining files were skipped. '+(real&&real.reset?`Resets in ${real.reset}.`:'The limit resets at midnight US Pacific time.');
+        break;
+      }
+      setSt(i,'Failed',e.message||String(e));
+    }
+    runDone++; progress();
+    if(k<list.length-1&&!cancel) await sleep(DELAY_MS);
+  }
+  if(cancel) list.filter(x=>x.status==='Generating').forEach(x=>setSt(x,'Waiting'));
+  running=false; progress(); items.forEach(paint); renderUsage();
+}
+$('go').onclick=()=>runBatch(items.filter(i=>i.status==='Waiting'||i.status==='Skipped'));
+$('rf').onclick=()=>runBatch(items.filter(i=>i.status==='Failed'));
+$('cx').onclick=()=>{ cancel=true; $('cx').disabled=true; };
+$('zip').onclick=async()=>{
+  const done=items.filter(i=>i.status==='Done'); if(!done.length){ alert('No finished documents yet.'); return; }
+  const z=new JSZip(), seen={};
+  done.forEach(i=>{ let n=i.base, c=seen[n]=(seen[n]||0)+1; z.file((c>1?`${n}_${c}`:n)+'.docx',i.blob); });
+  save(await z.generateAsync({type:'blob'}),'sagyo_hyojunsho.zip');
+};
+
+// ===== Init =====
+fillProv(false);
+if(cfg){ renderUsage; show(2); } else show(1);
+</script></body></html>
