@@ -6,7 +6,9 @@
 header.top{text-align:center;padding:10px 0 18px}header.top h1{font-size:26px;margin:0;letter-spacing:.3px}header.top p{margin:4px 0 0;opacity:.6;font-size:13px}
 input,select{background:var(--in)!important}button{background:#1d2433;border-radius:8px}button:hover:not(:disabled){border-color:var(--ac)}
 button.p{box-shadow:0 0 14px rgba(109,123,255,.35)}.card{box-shadow:0 4px 20px rgba(0,0,0,.35)}a{color:#8f9bff}
-.drop{background:var(--in)}.drop:hover{border-color:var(--ac)}
+.tgl{display:inline-flex;align-items:center;margin:0;font-weight:400;cursor:pointer;padding:8px 14px;border:1px solid var(--bd);border-radius:8px;background:#1d2433;user-select:none}
+.tgl input{display:none}.tgl span::before{content:"○ ";opacity:.6}.tgl:has(input:checked){border-color:var(--ac);background:rgba(109,123,255,.18)}.tgl:has(input:checked) span::before{content:"● ";color:var(--ac);opacity:1}
+.tgl.sm{font-size:13px;padding:8px 10px}.drop{background:var(--in)}.drop:hover{border-color:var(--ac)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
 main{max-width:980px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:14px}
@@ -49,7 +51,7 @@ dialog{max-width:640px;width:92%;border:1px solid var(--bd);border-radius:10px;b
 <div><label>作成日</label><input id="h3" type="date"></div><div><label>作成者</label><input id="h4" type="text"></div><div><label>文書番号 (optional)</label><input id="h5" type="text"></div></div>
 <div class="note">Empty fields are written as 【要記入】.</div></div>
 
-<div class="card"><label style="font-weight:400;margin:0 0 10px"><input type="checkbox" id="en" checked> Add English translation on page 2 (same file, same request)</label><div class="row"><button id="go" class="p">Generate all</button><button id="cx" disabled>Cancel</button><button id="rf">Retry failed</button><button id="rs">Start over</button><button id="zip">Download all (ZIP)</button></div>
+<div class="card"><div class="row"><button id="go" class="p">Generate all</button><label class="tgl" title="Adds an English translation on page 2 of the same file (same request)"><input type="checkbox" id="en" checked><span>English page 2</span></label><button id="cx" disabled>Cancel</button><button id="rf">Retry failed</button><button id="rs">Start over</button><label class="tgl sm" title="When on, Start over also clears the header fields"><input type="checkbox" id="clrh"><span>Also clear header fields</span></label><button id="zip">Download all (ZIP)</button></div>
 <div id="pt" style="margin-top:8px">Completed 0 / 0</div><div class="bar"><i id="pb"></i></div><div id="bm" class="warn" hidden></div>
 <div class="note">Groq free models have a tokens-per-minute limit, so long transcripts may wait between files.</div>
 <div class="tw"><table><thead><tr><th>File name</th><th>機種名</th><th>機種番号</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div></div>
@@ -183,7 +185,7 @@ const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 
 // ===== Files / queue =====
 $('mx').textContent=MAX_FILES;
-const today=new Date(); $('h3').value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+const today=new Date(); $('h3').value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`; const TODAY=$('h3').value;
 function srtClean(name,t){
   if(!/\.srt$/i.test(name)) return t;
   return t.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(l=>l&&!/^\d+$/.test(l)&&!/-->/.test(l)).map(l=>l.replace(/<[^>]+>/g,'')).join(' ');
@@ -326,8 +328,8 @@ $('go').onclick=()=>runBatch(items.filter(i=>i.status==='Waiting'||i.status==='S
 $('rf').onclick=()=>runBatch(items.filter(i=>i.status==='Failed'));
 $('rs').onclick=async()=>{
   if(running) return;
-  if(items.length&&await ask('<p>Clear the file list and all generated documents? Your API settings, header fields and usage counter stay as they are.</p>',[['Start over','y',true],['Cancel','n']])!=='y') return;
-  items=[]; nid=1; runTotal=runDone=0; $('bm').hidden=true; renderTable();
+  if(items.length&&await ask(`<p>Clear the file list and all generated documents? Your API settings and usage counter stay as they are.${$('clrh').checked?' The header fields will be cleared too (作成日 goes back to today).':' The header fields stay as they are.'}</p>`,[['Start over','y',true],['Cancel','n']])!=='y') return;
+  items=[]; nid=1; runTotal=runDone=0; if($('clrh').checked){ ['h1','h2','h4','h5'].forEach(k=>$(k).value=''); $('h3').value=TODAY; } $('bm').hidden=true; renderTable();
 };
 $('cx').onclick=()=>{ cancel=true; $('cx').disabled=true; };
 $('zip').onclick=async()=>{
