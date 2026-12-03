@@ -51,7 +51,7 @@ dialog{max-width:640px;width:92%;border:1px solid var(--bd);border-radius:10px;b
 <div><label>作成日</label><input id="h3" type="date"></div><div><label>作成者</label><input id="h4" type="text"></div><div><label>文書番号 (optional)</label><input id="h5" type="text"></div></div>
 <div class="row" style="margin-top:6px"><button id="ch" type="button">Clear fields</button><span class="note">Empty fields are written as 【要記入】.</span></div></div>
 
-<div class="card"><div class="row"><button id="go" class="p">Generate all</button><label class="tgl" title="Adds an English translation on page 2 of the same file (same request)"><input type="checkbox" id="en" checked><span>English page 2</span></label><button id="cx" disabled>Cancel</button><button id="rf">Retry failed</button><button id="rs">Start over</button><button id="zip">Download all (ZIP)</button></div>
+<div class="card"><div class="row"><button id="go" class="p">Generate all</button><label class="tgl" title="Adds an English translation after the Japanese pages, in the same file (same request)"><input type="checkbox" id="en" checked><span>Add English Translation</span></label><button id="cx" disabled>Cancel</button><button id="rf">Retry failed</button><button id="rs">Start over</button><button id="zip">Download all (ZIP)</button></div>
 <div id="pt" style="margin-top:8px">Completed 0 / 0</div><div class="bar"><i id="pb"></i></div><div id="bm" class="warn" hidden></div>
 <div class="note">Groq free models have a tokens-per-minute limit, so long transcripts may wait between files.</div>
 <div class="tw"><table><thead><tr><th>File name</th><th>機種名</th><th>機種番号</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div></div>
@@ -229,7 +229,7 @@ function previewText(d){
   const blk=(x,h,nm,pr,t)=>{ const l=a=>(A(a).length?A(a):[t]).map(s=>'・'+s).join('\n');
     return `${nm}: ${x.sagyomei}\n${pr}: ${x.koteimei}\n\n${h[0]}\n${l(x.parts)}\n\n${h[1]}\n${l(x.tools)}\n\n${h[2]}\n・${x.summary||t}\n\n${h[3]}\n${l(x.cautions)}\n\n${h[4]}\n${(A(x.steps).length?A(x.steps):[t]).map((s,n)=>circ(n)+' '+s).join('\n')}`; };
   let o=blk(d,['【 使用部品及び組立品 】','【 使用工具/装置 】','【 作業内容 】','【 作業注意点 】','【 作業手順 】'],'作業名','工程名','【要記入】');
-  if(d.en) o+='\n\n──────── English (page 2) ────────\n\n'+blk(d.en,['[ Parts and Assemblies Used ]','[ Tools / Equipment Used ]','[ Work Description ]','[ Cautions ]','[ Work Procedure ]'],'Work Name','Process Name','[TO BE FILLED]');
+  if(d.en) o+='\n\n──────── English translation ────────\n\n'+blk(d.en,['[ Parts and Assemblies Used ]','[ Tools / Equipment Used ]','[ Work Description ]','[ Cautions ]','[ Work Procedure ]'],'Work Name','Process Name','[TO BE FILLED]');
   return o;
 }
 const circ=n=>n<20?String.fromCharCode(0x2460+n):`(${n+1})`;
@@ -260,7 +260,7 @@ function buildDocx(i){
   };
   const props={page:{size:{width:11906,height:16838},margin:{top:1000,bottom:1000,left:1000,right:1000}}};
   const secs=[{properties:props,children:page(JA,d)}];
-  if($('en').checked&&d.en) secs.push({properties:props,children:page(EN,d.en)}); // new section = new page
+  if($('en').checked&&d.en) secs.push({properties:props,children:page(EN,d.en)}); // new section = starts on a new page
   const lvl=t=>[{level:0,format:D.LevelFormat.BULLET,text:t,alignment:D.AlignmentType.LEFT,style:{paragraph:{indent:{left:420,hanging:420}},run:{font:F}}}];
   const doc=new D.Document({
     styles:{default:{document:{run:{font:F,size:20}}}},
